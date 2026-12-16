@@ -1,0 +1,42 @@
+# Out-of-source builds and generated distribution artifacts
+/build/
+/dist/
+/cmake-build-*/
+/passgen
+
+# Accidental in-source CMake output
+/CMakeCache.txt
+/CMakeFiles/
+/cmake_install.cmake
+/CTestTestfile.cmake
+/DartConfiguration.tcl
+/Testing/
+/compile_commands.json
+/build.ninja
+/.ninja_deps
+/.ninja_log
+
+# Compiled objects, libraries and packages
+*.o
+*.obj
+*.a
+*.so
+*.so.*
+*.deb
+
+# Coverage data and local analysis cache
+*.gcno
+*.gcda
+*.gcov
+/.cache/
+
+# Local IDE and OS files
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+
+# Local secrets and environment overrides
+.env
+.env.*
+!.env.example

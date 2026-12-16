@@ -1,0 +1,8 @@
+build-essential
+cmake
+pkgconf
+libsodium-dev
+dpkg-dev
+lintian
+cppcheck
+gcovr

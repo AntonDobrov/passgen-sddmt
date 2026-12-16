@@ -1,0 +1,52 @@
+{
+  "name": "Passgen SDDMT",
+  "build": {
+    "dockerfile": "Dockerfile",
+    "context": ".."
+  },
+  "init": true,
+  "remoteUser": "vscode",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-vscode.cpptools",
+        "ms-vscode.cmake-tools",
+        "mhutchie.git-graph",
+        "humao.rest-client",
+        "yzhang.markdown-all-in-one",
+        "bierner.markdown-mermaid",
+        "streetsidesoftware.code-spell-checker",
+        "streetsidesoftware.code-spell-checker-russian",
+        "usernamehw.errorlens"
+      ],
+      "settings": {
+        "files.encoding": "utf8",
+        "files.eol": "\n",
+        "editor.formatOnSave": true,
+        "terminal.integrated.defaultProfile.linux": "bash",
+        "C_Cpp.default.compilerPath": "/usr/bin/g++",
+        "C_Cpp.default.configurationProvider": "ms-vscode.cmake-tools",
+        "C_Cpp.formatting": "clangFormat",
+        "C_Cpp.clang_format_path": "/usr/bin/clang-format",
+        "C_Cpp.clang_format_fallbackStyle": "LLVM",
+        "[cpp]": {
+          "editor.defaultFormatter": "ms-vscode.cpptools"
+        },
+        "[c]": {
+          "editor.defaultFormatter": "ms-vscode.cpptools"
+        },
+        "cmake.generator": "Ninja",
+        "cmake.buildDirectory": "${workspaceFolder}/build/vscode/${buildType}",
+        "cmake.configureOnOpen": false,
+        "cmake.configureSettings": {
+          "CMAKE_EXPORT_COMPILE_COMMANDS": true
+        }
+      }
+    }
+  },
+  "mounts": [
+    "source=passgen-sddmt-bashhistory,target=/commandhistory,type=volume"
+  ],
+  "postCreateCommand": "sudo install -d -o vscode -g vscode /commandhistory",
+  "forwardPorts": [8080]
+}
