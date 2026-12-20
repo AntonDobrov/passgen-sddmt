@@ -25,3 +25,31 @@ target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src"
 add_executable(passgen src/main.cpp)
 target_link_libraries(passgen PRIVATE passgen_core)
 target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(
+        test_generator
+        tests/test_generator.cpp
+    )
+
+    target_link_libraries(
+        test_generator PRIVATE
+        passgen_core
+    )
+
+    foreach(rule RANGE 1 32)
+        add_test(
+            NAME generator.R${rule}
+            COMMAND test_generator R${rule}
+        )
+    endforeach()
+
+    foreach(scenario E01 E02 E03 E04)
+        add_test(
+            NAME generator.${scenario}
+            COMMAND test_generator ${scenario}
+        )
+    endforeach()
+endif()
