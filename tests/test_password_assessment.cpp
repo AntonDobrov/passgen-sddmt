@@ -31,18 +31,15 @@ PasswordAssessment assess_checked(std::string_view password) {
         break;
 
     case PasswordStrength::Weak:
-        require(bits >= 20.0 && bits < 40.0,
-                "Invalid Weak category");
+        require(bits >= 20.0 && bits < 40.0, "Invalid Weak category");
         break;
 
     case PasswordStrength::Moderate:
-        require(bits >= 40.0 && bits < 60.0,
-                "Invalid Moderate category");
+        require(bits >= 40.0 && bits < 60.0, "Invalid Moderate category");
         break;
 
     case PasswordStrength::Strong:
-        require(bits >= 60.0 && bits < 80.0,
-                "Invalid Strong category");
+        require(bits >= 60.0 && bits < 80.0, "Invalid Strong category");
         break;
 
     case PasswordStrength::VeryStrong:
@@ -94,10 +91,7 @@ void test_characters() {
                 expect_invalid(password);
             }
         } catch (const std::exception& error) {
-            throw std::runtime_error(
-                "Byte " + std::to_string(value) +
-                ": " + error.what()
-            );
+            throw std::runtime_error("Byte " + std::to_string(value) + ": " + error.what());
         }
     }
 
@@ -121,25 +115,15 @@ void test_characters() {
 }
 
 void test_patterns() {
-    const std::string_view passwords[] = {
-        "password",
-        "123456",
-        "qwerty",
-        "aaaaaaaaaaaaaaaa",
-        "abcabcabcabc",
-        "Password123!",
-        "abcdefghijk",
-        "01.01.2000"
-    };
+    const std::string_view passwords[] = {"password",         "123456",       "qwerty",
+                                          "aaaaaaaaaaaaaaaa", "abcabcabcabc", "Password123!",
+                                          "abcdefghijk",      "01.01.2000"};
 
     for (const auto password : passwords) {
         const auto result = assess_checked(password);
 
-        require(
-            result.estimated_bits < 40.0,
-            std::string("Predictable fixture rated too high: ") +
-                std::string(password)
-        );
+        require(result.estimated_bits < 40.0,
+                std::string("Predictable fixture rated too high: ") + std::string(password));
     }
 }
 
@@ -148,28 +132,19 @@ void test_comparison() {
         {"aaaaaaaaaaaa", "kqmxvrlzgtfn"},
         {"1234567890", "7294105836"},
         {"abcabcabcabc", "v7#mQ9!kL2@x"},
-        {"Password123!", "g7#Kq9!m2Fv8@Lz4%Rt"}
-    };
+        {"Password123!", "g7#Kq9!m2Fv8@Lz4%Rt"}};
 
     for (const auto& [weak, stronger] : cases) {
         const auto low = assess_checked(weak);
         const auto high = assess_checked(stronger);
 
-        require(
-            high.estimated_bits > low.estimated_bits,
-            std::string("Expected lower estimate for fixture: ") +
-                std::string(weak)
-        );
+        require(high.estimated_bits > low.estimated_bits,
+                std::string("Expected lower estimate for fixture: ") + std::string(weak));
     }
 
-    const auto strong = assess_checked(
-        "m8!Fq4#zL7@V2r%J9^pK6&xT3*W5sB"
-    );
+    const auto strong = assess_checked("m8!Fq4#zL7@V2r%J9^pK6&xT3*W5sB");
 
-    require(
-        strong.estimated_bits >= 80.0,
-        "Complex fixture rated too low"
-    );
+    require(strong.estimated_bits >= 80.0, "Complex fixture rated too low");
 }
 
 void test_properties() {
@@ -182,30 +157,16 @@ void test_properties() {
     const auto second = assess_checked(view);
     const auto standalone = assess_checked("password");
 
-    require(
-        first.estimated_bits == second.estimated_bits,
-        "Estimate must be deterministic"
-    );
+    require(first.estimated_bits == second.estimated_bits, "Estimate must be deterministic");
 
-    require(
-        first.strength == second.strength,
-        "Category must be deterministic"
-    );
+    require(first.strength == second.strength, "Category must be deterministic");
 
-    require(
-        first.estimated_bits == standalone.estimated_bits,
-        "Assessment must respect the string_view length"
-    );
+    require(first.estimated_bits == standalone.estimated_bits,
+            "Assessment must respect the string_view length");
 
-    require(
-        first.strength == standalone.strength,
-        "Category must respect the string_view length"
-    );
+    require(first.strength == standalone.strength, "Category must respect the string_view length");
 
-    require(
-        storage == original,
-        "Input must not be modified"
-    );
+    require(storage == original, "Input must not be modified");
 }
 
 } // namespace
@@ -242,8 +203,7 @@ int main(int argc, char* argv[]) {
         return 0;
 
     } catch (const std::exception& error) {
-        std::cerr << "FAIL [" << suite << "]: "
-                  << error.what() << '\n';
+        std::cerr << "FAIL [" << suite << "]: " << error.what() << '\n';
 
         return 1;
     }

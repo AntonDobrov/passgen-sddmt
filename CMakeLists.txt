@@ -20,11 +20,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
+find_path(ZXCVBN_INCLUDE_DIR NAMES zxcvbn.h REQUIRED)
+find_library(ZXCVBN_LIBRARY NAMES zxcvbn REQUIRED)
+
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(passgen_core STATIC src/core.cpp)
 target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
+
+target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
+target_link_libraries(passgen_core PRIVATE "${ZXCVBN_LIBRARY}")
 
 add_executable(passgen src/main.cpp)
 target_link_libraries(passgen PRIVATE passgen_core)
