@@ -20,11 +20,17 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
+find_path(ZXCVBN_INCLUDE_DIR NAMES zxcvbn.h REQUIRED)
+find_library(ZXCVBN_LIBRARY NAMES zxcvbn REQUIRED)
+
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(passgen_core STATIC src/core.cpp)
 target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
+
+target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
+target_link_libraries(passgen_core PRIVATE "${ZXCVBN_LIBRARY}")
 
 add_executable(passgen src/main.cpp)
 target_link_libraries(passgen PRIVATE passgen_core)
@@ -69,6 +75,7 @@ if(BUILD_TESTING)
         aliases
         invalid_classes
         syntax
+        assessment
     )
         add_test(
             NAME "cli.${suite}"
@@ -82,6 +89,35 @@ if(BUILD_TESTING)
 
         set_tests_properties(
             "cli.${suite}"
+            PROPERTIES TIMEOUT 20
+        )
+    endforeach()
+
+    #Assessment tests
+    add_executable(
+        passgen_assessment_tests
+        tests/test_password_assessment.cpp
+    )
+
+    target_link_libraries(
+        passgen_assessment_tests
+        PRIVATE passgen_core
+    )
+
+    foreach(suite IN ITEMS
+        lengths
+        characters
+        patterns
+        comparison
+        properties
+    )
+        add_test(
+            NAME "assessment.${suite}"
+            COMMAND passgen_assessment_tests "${suite}"
+        )
+
+        set_tests_properties(
+            "assessment.${suite}"
             PROPERTIES TIMEOUT 20
         )
     endforeach()

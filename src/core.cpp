@@ -1,7 +1,12 @@
 #include "../include/core.hpp"
 
 #include <sodium.h>
+#include <zxcvbn.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <cstddef>
 #include <cstdint>
 #include <stdexcept>
 #include <string_view>
@@ -66,6 +71,58 @@ std::string generate_password(const PasswordPolicy& policy) {
     }
 
     return password;
+}
+
+namespace {
+constexpr std::size_t max_assessment_length = 100;
+
+PasswordStrength classify_strength(double bits) {
+    if (bits < 20.0) {
+        return PasswordStrength::VeryWeak;
+    }
+
+    if (bits < 40.0) {
+        return PasswordStrength::Weak;
+    }
+
+    if (bits < 60.0) {
+        return PasswordStrength::Moderate;
+    }
+
+    if (bits < 80.0) {
+        return PasswordStrength::Strong;
+    }
+
+    return PasswordStrength::VeryStrong;
+}
+} // namespace
+
+PasswordAssessment assess_password(std::string_view password) {
+    if (password.empty() || password.size() > max_assessment_length) {
+        throw std::invalid_argument("Password length must be between 1 and 100");
+    }
+
+    for (unsigned char character : password) {
+        if (character < 0x20 || character > 0x7e) {
+            throw std::invalid_argument("Password must contain only printable ASCII characters");
+        }
+    }
+
+    // zxcvbn requires a null-terminated string; string_view does not
+    // guarantee that a terminator follows the viewed range.
+    std::array<char, max_assessment_length + 1> buffer{};
+    std::copy(password.begin(), password.end(), buffer.begin());
+
+    const double bits = ZxcvbnMatch(buffer.data(), nullptr, nullptr);
+
+    // Erase our temporary copy before handling the result.
+    sodium_memzero(buffer.data(), buffer.size());
+
+    if (!std::isfinite(bits) || bits < 0.0) {
+        throw std::runtime_error("Password assessment returned an invalid estimate");
+    }
+
+    return {bits, classify_strength(bits)};
 }
 
 } // namespace passgen

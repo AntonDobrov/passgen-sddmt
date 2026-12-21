@@ -6,3 +6,4 @@ dpkg-dev
 lintian
 cppcheck
 gcovr
+libzxcvbn-dev
