@@ -17,11 +17,43 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+find_package(PkgConfig REQUIRED)
+pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
+
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(passgen_core STATIC src/core.cpp)
 target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
 
 add_executable(passgen src/main.cpp)
 target_link_libraries(passgen PRIVATE passgen_core)
 target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
+
+include(CTest)
+
+if(BUILD_TESTING)
+    add_executable(
+        test_generator
+        tests/test_generator.cpp
+    )
+
+    target_link_libraries(
+        test_generator PRIVATE
+        passgen_core
+    )
+
+    foreach(rule RANGE 1 32)
+        add_test(
+            NAME generator.R${rule}
+            COMMAND test_generator R${rule}
+        )
+    endforeach()
+
+    foreach(scenario E01 E02 E03 E04)
+        add_test(
+            NAME generator.${scenario}
+            COMMAND test_generator ${scenario}
+        )
+    endforeach()
+endif()
