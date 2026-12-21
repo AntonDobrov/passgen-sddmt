@@ -33,6 +33,7 @@ target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
 include(CTest)
 
 if(BUILD_TESTING)
+    #Generator tests
     add_executable(
         test_generator
         tests/test_generator.cpp
@@ -54,6 +55,34 @@ if(BUILD_TESTING)
         add_test(
             NAME generator.${scenario}
             COMMAND test_generator ${scenario}
+        )
+    endforeach()
+    #CLI tests
+    find_program(BASH_EXECUTABLE NAMES bash REQUIRED)
+
+    foreach(suite IN ITEMS
+        commands
+        defaults
+        lengths_valid
+        lengths_invalid
+        classes
+        aliases
+        invalid_classes
+        syntax
+    )
+        add_test(
+            NAME "cli.${suite}"
+            COMMAND
+                "${BASH_EXECUTABLE}"
+                "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_cli.sh"
+                "$<TARGET_FILE:passgen>"
+                "${PROJECT_VERSION}"
+                "${suite}"
+        )
+
+        set_tests_properties(
+            "cli.${suite}"
+            PROPERTIES TIMEOUT 20
         )
     endforeach()
 endif()
