@@ -75,6 +75,7 @@ if(BUILD_TESTING)
         aliases
         invalid_classes
         syntax
+        assessment
     )
         add_test(
             NAME "cli.${suite}"

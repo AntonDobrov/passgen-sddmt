@@ -138,6 +138,61 @@ expect_version() {
     pass
 }
 
+expect_assessment() {
+    local label=$1
+    local expected=${2:-any}
+
+    run_cli "$label" assess
+
+    assert_success
+
+    local -a lines
+    mapfile -t lines < "$stdout"
+
+    [[ ${#lines[@]} -eq 2 ]] ||
+        fail "Expected exactly two output lines"
+
+    case "${lines[0]}" in
+        'Estimated strength: Very weak'|\
+        'Estimated strength: Weak'|\
+        'Estimated strength: Moderate'|\
+        'Estimated strength: Strong'|\
+        'Estimated strength: Very strong')
+            ;;
+        *)
+            fail "Invalid strength category"
+            ;;
+    esac
+
+    [[ ${lines[1]} =~ ^Estimated\ bits:\ [0-9]+\.[0-9]{2}$ ]] ||
+        fail "Invalid estimate format"
+
+    cmp -s "$stdout" <(printf '%s\n' "${lines[@]}") ||
+        fail "Invalid output termination"
+
+    case "$expected" in
+        weak)
+            [[ ${lines[0]} == 'Estimated strength: Very weak' ||
+               ${lines[0]} == 'Estimated strength: Weak' ]] ||
+                fail "Expected weak password"
+            ;;
+
+        very_strong)
+            [[ ${lines[0]} == 'Estimated strength: Very strong' ]] ||
+                fail "Expected very strong password"
+            ;;
+
+        any)
+            ;;
+
+        *)
+            fail "Unknown expected category"
+            ;;
+    esac
+
+    pass
+}
+
 case "$suite" in
 
     commands)
@@ -347,6 +402,72 @@ case "$suite" in
 
         expect_error 'option without command' \
             --length 16
+        ;;
+
+    assessment)
+        expect_help 'assess help' \
+            assess --help < /dev/null
+
+        expect_error 'unknown assessment option' \
+            assess --unknown < <(printf '%s\n' 'password')
+
+        expect_error 'password as argument' \
+            assess password < <(printf '%s\n' 'password')
+
+        expect_error 'extra argument after assess help' \
+            assess --help extra < /dev/null
+
+        expect_assessment 'minimum length' \
+            < <(printf '%s\n' 'a')
+
+        expect_assessment 'maximum length' \
+            < <(printf '%*s\n' 100 '')
+
+        expect_error 'length above maximum' \
+            assess < <(printf '%*s\n' 101 '')
+
+        expect_assessment 'weak password' weak \
+            < <(printf '%s\n' 'password')
+
+        expect_assessment 'complex password' very_strong \
+            < <(printf '%s\n' 'm8!Fq4#zL7@V2r%J9^pK6&xT3*W5sB')
+
+        expect_assessment 'EOF without newline' weak \
+            < <(printf '%s' 'password')
+
+        expect_error 'empty input stream' \
+            assess < /dev/null
+
+        expect_error 'empty input line' \
+            assess < <(printf '\n')
+
+        expect_assessment 'spaces only' \
+            < <(printf '%s\n' '   ')
+
+        expect_error 'embedded null byte' \
+            assess < <(printf 'abc\0def\n')
+
+        expect_error 'embedded tab' \
+            assess < <(printf 'abc\tdef\n')
+
+        expect_error 'non-ASCII password' \
+            assess < <(printf '%s\n' 'пароль')
+
+        expect_error 'CRLF input' \
+            assess < <(printf 'password\r\n')
+
+        expect_assessment 'first line only' weak \
+            < <(printf 'password\nsecond line\n')
+
+        run_cli 'generate password for assessment' \
+            generate --length 32 --classes luds
+
+        assert_success
+
+        cp "$stdout" "$tmp/generated_password"
+
+        expect_assessment 'generated password' \
+            < "$tmp/generated_password"
         ;;
 
     *)
