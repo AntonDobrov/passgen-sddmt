@@ -85,4 +85,33 @@ if(BUILD_TESTING)
             PROPERTIES TIMEOUT 20
         )
     endforeach()
+
+    #Assessment tests
+    add_executable(
+        passgen_assessment_tests
+        tests/test_password_assessment.cpp
+    )
+
+    target_link_libraries(
+        passgen_assessment_tests
+        PRIVATE passgen_core
+    )
+
+    foreach(suite IN ITEMS
+        lengths
+        characters
+        patterns
+        comparison
+        properties
+    )
+        add_test(
+            NAME "assessment.${suite}"
+            COMMAND passgen_assessment_tests "${suite}"
+        )
+
+        set_tests_properties(
+            "assessment.${suite}"
+            PROPERTIES TIMEOUT 20
+        )
+    endforeach()
 endif()
