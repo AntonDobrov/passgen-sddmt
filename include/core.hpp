@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <string>
+#include <string_view>
 
 namespace passgen {
 
@@ -31,4 +32,30 @@ struct PasswordPolicy {
  */
 [[nodiscard]] std::string generate_password(const PasswordPolicy& policy);
 
+enum class PasswordStrength { VeryWeak, Weak, Moderate, Strong, VeryStrong };
+
+struct PasswordAssessment {
+    double estimated_bits;
+    PasswordStrength strength;
+};
+
+/**
+ * Estimates the strength of an existing password.
+ *
+ * The password must contain between 1 and 100 printable ASCII
+ * characters (0x20-0x7E), including spaces.
+ *
+ * The result contains a finite, non-negative heuristic estimate
+ * in bits and the corresponding strength category.
+ *
+ * Identical input produces identical results when using the same
+ * version and configuration of the assessment algorithm.
+ *
+ * The function does not modify the input or perform I/O.
+ *
+ * @throws std::invalid_argument If the password is empty, exceeds
+ *         the supported length, or contains unsupported characters.
+ * @throws std::runtime_error If the assessment produces an invalid result.
+ */
+[[nodiscard]] PasswordAssessment assess_password(std::string_view password);
 } // namespace passgen

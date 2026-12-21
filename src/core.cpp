@@ -68,4 +68,8 @@ std::string generate_password(const PasswordPolicy& policy) {
     return password;
 }
 
+PasswordAssessment assess_password(std::string_view) {
+    throw std::logic_error("Password assessment is not implemented");
+}
+
 } // namespace passgen
