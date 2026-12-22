@@ -7,3 +7,5 @@ lintian
 cppcheck
 gcovr
 libzxcvbn-dev
+binutils
+gzip

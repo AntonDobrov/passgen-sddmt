@@ -1,0 +1,157 @@
+.TH PASSGEN 1 "" "Passgen" "User Commands"
+.SH NAME
+passgen \- generate passwords and assess password strength
+.SH SYNOPSIS
+.B passgen generate
+.RI [ options ]
+.br
+.B passgen assess
+.br
+.B passgen \-\-help
+.br
+.B passgen \-\-version
+.SH DESCRIPTION
+.B passgen
+is a command-line utility for generating cryptographically secure random passwords and estimating password strength.
+.PP
+Password generation uses libsodium.
+Password strength assessment uses zxcvbn.
+.SH COMMANDS
+.TP
+.B generate
+Generate a random password according to the specified password policy.
+.TP
+.B assess
+Read a password from redirected standard input and estimate its strength.
+.SH GENERATE OPTIONS
+.TP
+.BI \-\-length " N"
+Set the password length.
+The supported range is 1 to 1024 characters.
+.TP
+.BI \-\-classes " LIST"
+Specify the allowed character classes.
+Long names, short names and mixed notation are supported.
+.TP
+.B \-\-help
+Display help information.
+.SH CHARACTER CLASSES
+.TP
+.BR lower ", " l
+Lowercase Latin letters.
+.TP
+.BR upper ", " u
+Uppercase Latin letters.
+.TP
+.BR digits ", " d
+Decimal digits.
+.TP
+.BR special ", " s
+Special characters:
+.PP
+.nf
+!@#$%^&*()\-_=+
+.fi
+.PP
+Long class names are separated by commas.
+Short names can be combined into groups.
+.PP
+Duplicate classes, unknown classes, empty tokens and whitespace
+inside the class list are not allowed.
+.PP
+Enabled classes define the allowed alphabet.
+The generated password is not guaranteed to contain a character
+from every enabled class.
+.SH PASSWORD ASSESSMENT
+The
+.B assess
+command accepts passwords containing 1 to 100 printable ASCII
+characters, including spaces.
+.PP
+The result contains an estimated strength in bits and a strength category.
+.PP
+The strength categories are:
+.TP
+.B Very weak
+Less than 20 bits.
+.TP
+.B Weak
+From 20 to less than 40 bits.
+.TP
+.B Moderate
+From 40 to less than 60 bits.
+.TP
+.B Strong
+From 60 to less than 80 bits.
+.TP
+.B Very strong
+80 bits or more.
+.PP
+The assessment is heuristic and does not guarantee resistance to attacks.
+A weak password is a valid input.
+.SH CONFIGURATION
+The default configuration file is
+.IR /etc/passgen/passgen.conf .
+.PP
+Command-line options override configuration file values.
+If the configuration file is absent, built-in defaults are used.
+.SH ENVIRONMENT
+.TP
+.B PASSGEN_CONFIG
+Override the path to the configuration file.
+.SH EXIT STATUS
+.TP
+.B 0
+Successful execution.
+.TP
+.B 1
+Internal application error.
+.TP
+.B 2
+Invalid arguments or input.
+.SH EXAMPLES
+Generate a password using default settings:
+.PP
+.nf
+passgen generate
+.fi
+.PP
+Generate a 32-character password:
+.PP
+.nf
+passgen generate \-\-length 32
+.fi
+.PP
+Generate a password using lowercase letters and digits:
+.PP
+.nf
+passgen generate \-\-classes lower,digits
+.fi
+.PP
+Use abbreviated character classes:
+.PP
+.nf
+passgen generate \-\-length 32 \-\-classes luds
+.fi
+.PP
+Assess an example password:
+.PP
+.nf
+printf '%s\\en' 'example123' | passgen assess
+.fi
+.PP
+Generate and assess a password:
+.PP
+.nf
+passgen generate \-\-length 32 | passgen assess
+.fi
+.SH SECURITY
+Do not expose real passwords through command-line arguments
+or shell history.
+Generated passwords are written to standard output.
+.SH FILES
+.TP
+.I /etc/passgen/passgen.conf
+System-wide configuration file.
+.SH AUTHORS
+Anton Dobrov.

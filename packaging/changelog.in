@@ -1,0 +1,9 @@
+passgen (@PROJECT_VERSION@) unstable; urgency=medium
+
+  * Add cryptographically secure password generation.
+  * Add password strength assessment.
+  * Add command-line interface.
+  * Add configuration file support.
+  * Add Debian package distribution.
+
+ -- Anton Dobrov <adobrovsp@mail.ru>  Tue, 22 Dec 2026 11:43:51 +0000
