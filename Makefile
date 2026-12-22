@@ -67,7 +67,7 @@ deb:
 	./build_deb.sh
 
 lint-deb:
-	lintian dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb
+	lintian --fail-on error dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb
 
 QUALITY_DIR := build/quality
 
