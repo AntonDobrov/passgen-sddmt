@@ -45,6 +45,16 @@ option(
     OFF
 )
 
+option(
+    PASSGEN_WARNINGS_AS_ERRORS
+    "Treat compiler warnings as errors"
+    OFF
+)
+
+if(PASSGEN_WARNINGS_AS_ERRORS)
+    add_compile_options(-Werror)
+endif()
+
 if(PASSGEN_ENABLE_SANITIZERS)
     add_compile_options(
         -fsanitize=address,undefined
