@@ -22,8 +22,11 @@ struct PasswordPolicy {
 /**
  * Generates a cryptographically secure random password.
  *
- * The result has the requested length, contains only allowed
- * characters and includes every enabled character class.
+ * The result has the requested length and contains only allowed
+ * characters.
+ *
+ * Individual enabled character classes are not guaranteed
+ * to appear in the generated password.
  *
  * All passwords satisfying the policy are equally probable.
  *
