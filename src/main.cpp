@@ -1,3 +1,4 @@
+#include "../include/config.hpp"
 #include "../include/core.hpp"
 
 #include <sodium.h>
@@ -60,84 +61,6 @@ Examples:
 )";
 }
 
-std::size_t parse_length(std::string_view value) {
-    std::size_t length = 0;
-
-    const auto* begin = value.data();
-    const auto* end = begin + value.size();
-
-    const auto result = std::from_chars(begin, end, length);
-
-    if (result.ec != std::errc{} || result.ptr != end) {
-        throw std::invalid_argument("Length must be an unsigned integer");
-    }
-
-    return length;
-}
-
-void enable_class(bool& enabled) {
-    if (enabled) {
-        throw std::invalid_argument("Duplicate character class");
-    }
-
-    enabled = true;
-}
-
-void parse_classes(std::string_view value, passgen::PasswordPolicy& policy) {
-    policy.lowercase = false;
-    policy.uppercase = false;
-    policy.digits = false;
-    policy.special = false;
-
-    if (value.empty()) {
-        throw std::invalid_argument("Unknown or empty character class");
-    }
-
-    while (true) {
-        const auto separator = value.find(',');
-        const auto token = value.substr(0, separator);
-
-        if (token.empty()) {
-            throw std::invalid_argument("Unknown or empty character class");
-        }
-
-        if (token == "lower") {
-            enable_class(policy.lowercase);
-        } else if (token == "upper") {
-            enable_class(policy.uppercase);
-        } else if (token == "digits") {
-            enable_class(policy.digits);
-        } else if (token == "special") {
-            enable_class(policy.special);
-        } else {
-            for (char c : token) {
-                switch (c) {
-                case 'l':
-                    enable_class(policy.lowercase);
-                    break;
-                case 'u':
-                    enable_class(policy.uppercase);
-                    break;
-                case 'd':
-                    enable_class(policy.digits);
-                    break;
-                case 's':
-                    enable_class(policy.special);
-                    break;
-                default:
-                    throw std::invalid_argument("Unknown or empty character class");
-                }
-            }
-        }
-
-        if (separator == std::string_view::npos) {
-            break;
-        }
-
-        value.remove_prefix(separator + 1);
-    }
-}
-
 passgen::PasswordPolicy parse_generate_options(int argc, char* argv[]) {
     passgen::PasswordPolicy policy;
 
@@ -156,7 +79,7 @@ passgen::PasswordPolicy parse_generate_options(int argc, char* argv[]) {
                 throw std::invalid_argument("--length requires a value");
             }
 
-            policy.length = parse_length(argv[++i]);
+            policy.length = passgen::cli::parse_length(argv[++i]);
             length_seen = true;
 
         } else if (option == "--classes") {
@@ -168,7 +91,7 @@ passgen::PasswordPolicy parse_generate_options(int argc, char* argv[]) {
                 throw std::invalid_argument("--classes requires a value");
             }
 
-            parse_classes(argv[++i], policy);
+            passgen::cli::parse_classes(argv[++i], policy);
             classes_seen = true;
 
         } else {

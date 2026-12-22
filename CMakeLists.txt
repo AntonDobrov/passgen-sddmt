@@ -32,7 +32,7 @@ target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
 target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
 target_link_libraries(passgen_core PRIVATE "${ZXCVBN_LIBRARY}")
 
-add_executable(passgen src/main.cpp)
+add_executable(passgen src/main.cpp src/config.cpp)
 target_link_libraries(passgen PRIVATE passgen_core)
 target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
 
