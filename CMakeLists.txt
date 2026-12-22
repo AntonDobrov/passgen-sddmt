@@ -31,6 +31,43 @@ set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
+# Quality assurance options
+
+option(
+    PASSGEN_ENABLE_SANITIZERS
+    "Enable AddressSanitizer and UndefinedBehaviorSanitizer"
+    OFF
+)
+
+option(
+    PASSGEN_ENABLE_COVERAGE
+    "Enable code coverage instrumentation"
+    OFF
+)
+
+if(PASSGEN_ENABLE_SANITIZERS)
+    add_compile_options(
+        -fsanitize=address,undefined
+        -fno-omit-frame-pointer
+        -fno-sanitize-recover=all
+    )
+
+    add_link_options(
+        -fsanitize=address,undefined
+    )
+endif()
+
+if(PASSGEN_ENABLE_COVERAGE)
+    add_compile_options(
+        --coverage
+        -fprofile-abs-path
+    )
+
+    add_link_options(
+        --coverage
+    )
+endif()
+
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
@@ -40,7 +77,7 @@ find_library(ZXCVBN_LIBRARY NAMES zxcvbn REQUIRED)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(passgen_core STATIC src/core.cpp)
-target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/src")
+target_include_directories(passgen_core PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include")
 target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
 
 target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
@@ -136,6 +173,29 @@ if(BUILD_TESTING)
             PROPERTIES TIMEOUT 20
         )
     endforeach()
+
+    add_test(
+        NAME cli_version
+        COMMAND passgen --version
+    )
+
+    set_tests_properties(cli_version PROPERTIES
+        PASS_REGULAR_EXPRESSION "Passgen ${PROJECT_VERSION}"
+    )
+
+    add_test(
+        NAME cli_help
+        COMMAND passgen --help
+    )
+
+    set_tests_properties(cli_help PROPERTIES
+        PASS_REGULAR_EXPRESSION "Usage:"
+    )
+
+    set_tests_properties(cli_version cli_help PROPERTIES
+        FAIL_REGULAR_EXPRESSION
+            "AddressSanitizer;LeakSanitizer;UndefinedBehaviorSanitizer;runtime error:"
+    )
 endif()
 
 # Installation

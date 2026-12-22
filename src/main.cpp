@@ -12,8 +12,8 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include "../include/config.hpp"
-#include "../include/core.hpp"
+#include "config.hpp"
+#include "core.hpp"
 
 #include <sodium.h>
 #include <unistd.h>
