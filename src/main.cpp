@@ -58,11 +58,23 @@ Examples:
 
     printf '%s\n' 'example123' | passgen assess
     passgen generate --length 32 | passgen assess
+
+Configuration:
+    Generation defaults are loaded from:
+        /etc/passgen/passgen.conf
+
+    Set PASSGEN_CONFIG to use an alternative file.
+
+    Configuration keys:
+        length        Default password length
+        classes       Default character classes
+
+    Command-line options override configuration settings.
 )";
 }
 
 passgen::PasswordPolicy parse_generate_options(int argc, char* argv[]) {
-    passgen::PasswordPolicy policy;
+    auto policy = passgen::cli::load_generation_defaults();
 
     bool length_seen = false;
     bool classes_seen = false;
