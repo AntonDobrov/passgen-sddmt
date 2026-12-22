@@ -170,3 +170,23 @@ install(FILES
     "${CMAKE_CURRENT_BINARY_DIR}/changelog.gz"
     DESTINATION share/doc/passgen
 )
+
+# Manual page
+
+configure_file(
+    docs/passgen.1
+    "${CMAKE_CURRENT_BINARY_DIR}/passgen.1"
+    COPYONLY
+)
+
+execute_process(
+    COMMAND "${GZIP_EXECUTABLE}" -9n -c
+            "${CMAKE_CURRENT_BINARY_DIR}/passgen.1"
+    OUTPUT_FILE "${CMAKE_CURRENT_BINARY_DIR}/passgen.1.gz"
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
+install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/passgen.1.gz"
+    DESTINATION share/man/man1
+)

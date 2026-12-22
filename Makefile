@@ -53,3 +53,11 @@ help:
 	    'make format-check  - Check formatting without modifying files' \
 	    'make clean         - Remove debug and release build directories' \
 	    'make help          - Show available commands'
+
+.PHONY: deb lint-deb
+
+deb:
+	./build_deb.sh
+
+lint-deb:
+	lintian dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb

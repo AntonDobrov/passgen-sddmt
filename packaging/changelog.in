@@ -6,4 +6,4 @@ passgen (@PROJECT_VERSION@) unstable; urgency=medium
   * Add configuration file support.
   * Add Debian package distribution.
 
- -- Anton Dobrov adobrovsp@mail.ru  Tue, 22 Dec 2026 11:43:51 +0000
+ -- Anton Dobrov <adobrovsp@mail.ru>  Tue, 22 Dec 2026 11:43:51 +0000

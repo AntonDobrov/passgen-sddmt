@@ -5,7 +5,7 @@ Priority: optional
 Architecture: @ARCH@
 Depends: @DEPENDS@
 Installed-Size: @SIZE@
-Maintainer: Anton Dobrov adobrovsp@mail.ru
+Maintainer: Anton Dobrov <adobrovsp@mail.ru>
 Description: Password generation and assessment utility
  Generates cryptographically secure random passwords with configurable
  character classes and length.
