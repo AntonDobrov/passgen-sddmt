@@ -76,6 +76,7 @@ if(BUILD_TESTING)
         invalid_classes
         syntax
         assessment
+        configuration
     )
         add_test(
             NAME "cli.${suite}"

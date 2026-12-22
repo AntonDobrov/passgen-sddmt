@@ -18,6 +18,8 @@ ALL="${LOWER}${UPPER}${DIGITS}${SPECIAL}"
 tmp=$(mktemp -d)
 trap 'rm -rf -- "$tmp"' EXIT
 
+export PASSGEN_CONFIG="$tmp/absent.conf"
+
 stdout="$tmp/stdout"
 stderr="$tmp/stderr"
 
@@ -470,6 +472,156 @@ case "$suite" in
             < "$tmp/generated_password"
         ;;
 
+    configuration)
+        config="$tmp/passgen.conf"
+        export PASSGEN_CONFIG="$config"
+
+        expect_password 'missing config' \
+            20 "$ALL" generate
+
+        : > "$config"
+
+        expect_password 'empty config' \
+            20 "$ALL" generate
+
+        printf '# comment\n\n  # another comment\n' > "$config"
+
+        expect_password 'comments only' \
+            20 "$ALL" generate
+
+        printf 'length=16\n' > "$config"
+
+        expect_password 'config length only' \
+            16 "$ALL" generate
+
+        printf 'classes=d\n' > "$config"
+
+        expect_password 'config classes only' \
+            20 "$DIGITS" generate
+
+        printf 'length=16\nclasses=d\n' > "$config"
+
+        expect_password 'both config values' \
+            16 "$DIGITS" generate
+
+        expect_password 'override length' \
+            32 "$DIGITS" generate --length 32
+
+        expect_password 'override classes' \
+            16 "$LOWER" generate --classes l
+
+        expect_password 'override both values' \
+            32 "$UPPER" generate --length 32 --classes u
+
+        printf '  length = 16  \n  classes = d  \n' > "$config"
+
+        expect_password 'config whitespace' \
+            16 "$DIGITS" generate
+
+        printf 'length=16\r\nclasses=d\r\n' > "$config"
+
+        expect_password 'CRLF config' \
+            16 "$DIGITS" generate
+
+        printf 'length=16\nclasses=d' > "$config"
+
+        expect_password 'no final newline' \
+            16 "$DIGITS" generate
+
+        for content in \
+            'length=0' \
+            'length=1025' \
+            'length=-1' \
+            'length=abc' \
+            'length=' \
+            'length=16 # comment' \
+            'classes=' \
+            'classes=x' \
+            'classes=ll' \
+            'classes=l,lower' \
+            'unknown=16' \
+            'LENGTH=16' \
+            'length 16' \
+            '=16'
+        do
+            printf '%s\n' "$content" > "$config"
+
+            expect_error "invalid config: $content" generate
+        done
+
+        printf 'length=16\nlength=32\n' > "$config"
+
+        expect_error 'duplicate config length' generate
+
+        printf 'classes=d\nclasses=l\n' > "$config"
+
+        expect_error 'duplicate config classes' generate
+
+        printf 'length=16\0\n' > "$config"
+
+        expect_error 'embedded null in config' generate
+
+        printf 'length=abc\n' > "$config"
+
+        expect_error 'override invalid config length' \
+            generate --length 32
+
+        printf 'length=0\n' > "$config"
+
+        expect_error 'override out-of-range config length' \
+            generate --length 32
+
+        printf 'classes=x\n' > "$config"
+
+        expect_error 'override invalid config classes' \
+            generate --classes d
+
+        printf 'length=1\nclasses=luds\n' > "$config"
+
+        expect_password 'minimum length with all classes enabled' \
+            1 "$ALL" generate
+
+        expect_password 'override minimum config length' \
+            16 "$ALL" generate --length 16
+
+        expect_password 'override classes at minimum length' \
+            1 "$DIGITS" generate --classes d
+
+        printf 'length=16\nclasses=d\n' > "$config"
+
+        expect_error 'invalid CLI override' \
+            generate --length 0
+
+        mkdir "$tmp/config-directory"
+
+        PASSGEN_CONFIG="$tmp/config-directory" \
+            run_cli 'config path is directory' generate
+
+        [[ $status -eq 1 ]] ||
+            fail "Expected exit code 1"
+
+        [[ ! -s "$stdout" ]] ||
+            fail "Expected empty stdout"
+
+        [[ -s "$stderr" ]] ||
+            fail "Expected non-empty stderr"
+
+        pass
+
+        PASSGEN_CONFIG='' \
+            expect_error 'empty config path' generate
+        printf 'length=invalid\n' > "$config"
+
+        expect_help 'help ignores invalid config' --help
+
+        expect_help 'generate help ignores invalid config' \
+            generate --help
+
+        expect_version
+
+        expect_assessment 'assess ignores invalid config' weak \
+            < <(printf '%s\n' 'password')
+        ;;
     *)
         printf 'Unknown test suite: %s\n' "$suite" >&2
         exit 1
