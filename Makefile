@@ -18,7 +18,7 @@
 
 # Optional arguments for the CLI: make run ARGS='--version'
 ARGS ?=
-SOURCES := $(wildcard src/*.cpp src/*.hpp tests/*.cpp tests/*.hpp)
+SOURCES := $(wildcard src/*.cpp include/*.hpp tests/*.cpp tests/*.hpp)
 
 debug:
 	cmake -S . -B build/debug -DCMAKE_BUILD_TYPE=Debug
@@ -41,7 +41,7 @@ format-check:
 	clang-format --dry-run --Werror $(SOURCES)
 
 clean:
-	cmake -E rm -rf build/debug build/release
+	cmake -E rm -rf build/debug build/release $(QUALITY_DIR)
 
 help:
 	@printf '%s\n' \
@@ -51,6 +51,11 @@ help:
 	    'make test          - Build and run registered CTest tests' \
 	    'make format        - Format C++ sources (modifies files)' \
 	    'make format-check  - Check formatting without modifying files' \
+		'make quality-build - Build with sanitizers and coverage' \
+		'make quality-test  - Run tests with sanitizers' \
+		'make quality       - Run tests and verify code coverage' \
+		'make deb           - Build the Debian package' \
+		'make lint-deb      - Check the Debian package' \
 	    'make clean         - Remove debug and release build directories' \
 	    'make help          - Show available commands'
 
@@ -61,3 +66,32 @@ deb:
 
 lint-deb:
 	lintian dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb
+
+QUALITY_DIR := build/quality
+
+.PHONY: quality-build quality-test quality
+
+quality-build:
+	cmake -S . -B $(QUALITY_DIR) \
+		-DCMAKE_BUILD_TYPE=Debug \
+		-DBUILD_TESTING=ON \
+		-DPASSGEN_ENABLE_SANITIZERS=ON \
+		-DPASSGEN_ENABLE_COVERAGE=ON
+	cmake --build $(QUALITY_DIR) --parallel
+
+quality-test: quality-build
+	find $(QUALITY_DIR) -name '*.gcda' -delete
+	ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 \
+	UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 \
+	ctest --test-dir $(QUALITY_DIR) \
+		--output-on-failure \
+		--no-tests=error \
+		--output-junit "$(abspath $(QUALITY_DIR))/junit.xml"
+
+quality: quality-test
+	gcovr --root . \
+		--filter '^src/core[.]cpp$$' \
+		--fail-under-line 70 \
+		--html-details $(QUALITY_DIR)/coverage.html \
+		--print-summary \
+		$(QUALITY_DIR)

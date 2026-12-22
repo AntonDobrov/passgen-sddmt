@@ -57,6 +57,15 @@ run_cli() {
     else
         status=$?
     fi
+
+    if [[ -s "$stderr" ]] &&
+        grep -Eq \
+            'AddressSanitizer|LeakSanitizer|UndefinedBehaviorSanitizer|runtime error:' \
+            "$stderr"
+    then
+        cat "$stderr" >&2
+        fail "Sanitizer reported an error"
+    fi
 }
 
 assert_success() {
