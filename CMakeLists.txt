@@ -1,3 +1,17 @@
+# Copyright 2026 Anton Dobrov
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+
 cmake_minimum_required(VERSION 3.20)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_BINARY_DIR)
@@ -123,3 +137,36 @@ if(BUILD_TESTING)
         )
     endforeach()
 endif()
+
+# Installation
+
+install(TARGETS passgen
+    RUNTIME DESTINATION bin
+)
+
+install(FILES packaging/passgen.conf
+    DESTINATION /etc/passgen
+)
+
+# Debian package documentation
+
+configure_file(
+    packaging/changelog.in
+    "${CMAKE_CURRENT_BINARY_DIR}/changelog"
+    @ONLY
+)
+
+find_program(GZIP_EXECUTABLE gzip REQUIRED)
+
+execute_process(
+    COMMAND "${GZIP_EXECUTABLE}" -9n -c
+            "${CMAKE_CURRENT_BINARY_DIR}/changelog"
+    OUTPUT_FILE "${CMAKE_CURRENT_BINARY_DIR}/changelog.gz"
+    COMMAND_ERROR_IS_FATAL ANY
+)
+
+install(FILES
+    packaging/copyright
+    "${CMAKE_CURRENT_BINARY_DIR}/changelog.gz"
+    DESTINATION share/doc/passgen
+)
