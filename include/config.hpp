@@ -44,10 +44,7 @@ namespace passgen::cli {
  * @param policy The policy to update.
  * @throws std::invalid_argument If the specification is invalid.
  */
-void parse_classes(
-    std::string_view value,
-    PasswordPolicy& policy
-);
+void parse_classes(std::string_view value, PasswordPolicy& policy);
 
 /**
  * Loads the default password generation policy.
