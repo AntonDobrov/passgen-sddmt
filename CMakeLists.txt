@@ -287,6 +287,7 @@ execute_process(
 
 install(FILES
     packaging/copyright
+    docs/openapi.yaml
     "${CMAKE_CURRENT_BINARY_DIR}/changelog.gz"
     DESTINATION share/doc/passgen
 )
