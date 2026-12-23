@@ -28,6 +28,19 @@ NAME=passgen
 VERSION="$(cat VERSION)"
 ARCH="$(dpkg --print-architecture)"
 
+# Validate release tag against the project version.
+
+if [[ ${GITHUB_REF_TYPE:-} == tag ]]; then
+    EXPECTED_TAG="v${VERSION}"
+    ACTUAL_TAG="${GITHUB_REF_NAME:-}"
+
+    if [[ "$ACTUAL_TAG" != "$EXPECTED_TAG" ]]; then
+        printf 'Error: Git tag %s does not match VERSION (expected %s)\n' \
+            "$ACTUAL_TAG" "$EXPECTED_TAG" >&2
+        exit 1
+    fi
+fi
+
 PACKAGE="${NAME}_${VERSION}_${ARCH}"
 
 # Temporary build environment
