@@ -10,3 +10,5 @@ libzxcvbn-dev
 binutils
 gzip
 python3
+libmicrohttpd-dev
+nlohmann-json3-dev

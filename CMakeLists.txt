@@ -81,6 +81,15 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
+pkg_check_modules(
+    MICROHTTPD REQUIRED IMPORTED_TARGET libmicrohttpd
+)
+
+find_package(nlohmann_json 3.11 REQUIRED)
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
 find_path(ZXCVBN_INCLUDE_DIR NAMES zxcvbn.h REQUIRED)
 find_library(ZXCVBN_LIBRARY NAMES zxcvbn REQUIRED)
 
@@ -93,8 +102,18 @@ target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
 target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
 target_link_libraries(passgen_core PRIVATE "${ZXCVBN_LIBRARY}")
 
-add_executable(passgen src/main.cpp src/config.cpp)
-target_link_libraries(passgen PRIVATE passgen_core)
+add_executable(
+    passgen
+    src/main.cpp
+    src/config.cpp
+    src/http_server.cpp
+)
+target_link_libraries(passgen PRIVATE
+    passgen_core
+    PkgConfig::SODIUM
+    PkgConfig::MICROHTTPD
+    nlohmann_json::nlohmann_json
+    Threads::Threads)
 target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
 
 include(CTest)
