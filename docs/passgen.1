@@ -1,18 +1,21 @@
 .TH PASSGEN 1 "" "Passgen" "User Commands"
 .SH NAME
-passgen \- generate passwords and assess password strength
+passgen \- generate and assess passwords through CLI and HTTP API
 .SH SYNOPSIS
 .B passgen generate
 .RI [ options ]
 .br
 .B passgen assess
 .br
+.B passgen serve
+.br
 .B passgen \-\-help
 .br
 .B passgen \-\-version
 .SH DESCRIPTION
 .B passgen
-is a command-line utility for generating cryptographically secure random passwords and estimating password strength.
+generates cryptographically secure random passwords and estimates password strength.
+It provides a command-line interface and an HTTP API.
 .PP
 Password generation uses libsodium.
 Password strength assessment uses zxcvbn.
@@ -23,6 +26,10 @@ Generate a random password according to the specified password policy.
 .TP
 .B assess
 Read a password from redirected standard input and estimate its strength.
+.TP
+.B serve
+Start the HTTP API server.
+The process continues running until SIGINT or SIGTERM.
 .SH GENERATE OPTIONS
 .TP
 .BI \-\-length " N"
@@ -89,8 +96,50 @@ From 60 to less than 80 bits.
 .PP
 The assessment is heuristic and does not guarantee resistance to attacks.
 A weak password is a valid input.
+.SH HTTP API
+The
+.B serve
+command listens on all IPv4 interfaces.
+The default port is 8080.
+The APP_API_TOKEN environment variable must be set.
+.PP
+Service endpoints do not require authentication:
+.TP
+.B /health
+Liveness check (GET or HEAD).
+.TP
+.B /ready
+Readiness check (GET or HEAD).
+.TP
+.B /version
+Application version and hostname (GET or HEAD).
+.PP
+Application endpoints require an Authorization header containing Bearer credentials:
+.TP
+.B /api/v1/generate
+POST a JSON object containing an integer length (1 to 1024) and a string
+of distinct class codes (l, u, d, s).
+Returns an object with the generated password.
+.TP
+.B /api/v1/assess
+POST a JSON object containing a password string (1 to 100 printable ASCII
+characters).
+Returns estimated_bits and strength.
+.PP
+POST requests require application/json (optionally with charset=utf-8).
+The maximum request body size is 4096 bytes.
+Unknown, missing and duplicate JSON fields are rejected.
+.PP
+Responses use application/json on success and application/problem+json
+for application errors.
+Application responses include Cache-Control: no-store.
+.PP
+The API version is independent of the application version.
+CLI configuration defaults do not apply to HTTP requests.
+The OpenAPI specification is installed at
+.IR /usr/share/doc/passgen/openapi.yaml .
 .SH CONFIGURATION
-The default configuration file is
+The default CLI generation configuration file is
 .IR /etc/passgen/passgen.conf .
 .PP
 Command-line options override configuration file values.
@@ -98,7 +147,15 @@ If the configuration file is absent, built-in defaults are used.
 .SH ENVIRONMENT
 .TP
 .B PASSGEN_CONFIG
-Override the path to the configuration file.
+Override the path to the CLI generation configuration file.
+.TP
+.B APP_PORT
+HTTP port (1 to 65535).
+Defaults to 8080.
+.TP
+.B APP_API_TOKEN
+Required HTTP Bearer token.
+Must contain 1 to 256 ASCII letters, digits or characters . _ ~ \-.
 .SH EXIT STATUS
 .TP
 .B 0
@@ -145,13 +202,33 @@ Generate and assess a password:
 .nf
 passgen generate \-\-length 32 | passgen assess
 .fi
+.PP
+Start the HTTP server with a demonstration token:
+.PP
+.nf
+APP_API_TOKEN=local-demo-token passgen serve
+.fi
+.PP
+Check server liveness:
+.PP
+.nf
+curl http://127.0.0.1:8080/health
+.fi
 .SH SECURITY
 Do not expose real passwords through command-line arguments
 or shell history.
-Generated passwords are written to standard output.
+Generated CLI passwords are written to standard output.
+.PP
+The HTTP server does not provide TLS.
+Use HTTP only in a controlled environment and deploy HTTPS
+with access restrictions for production use.
+Do not use the demonstration token outside local tests.
 .SH FILES
 .TP
 .I /etc/passgen/passgen.conf
-System-wide configuration file.
+System-wide CLI generation configuration file.
+.TP
+.I /usr/share/doc/passgen/openapi.yaml
+HTTP API specification.
 .SH AUTHORS
 Anton Dobrov.

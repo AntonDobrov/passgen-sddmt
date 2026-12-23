@@ -14,6 +14,7 @@
 
 #include "config.hpp"
 #include "core.hpp"
+#include "http_server.hpp"
 
 #include <sodium.h>
 #include <unistd.h>
@@ -38,10 +39,12 @@ Usage:
     passgen assess
     passgen --help
     passgen --version
+    passgen serve
 
 Commands:
     generate    Generate a random password
     assess      Estimate password strength
+    serve       Start the HTTP API server
 
 Generate options:
     --length N         Password length (1-1024)
@@ -84,6 +87,10 @@ Configuration:
         classes       Default character classes
 
     Command-line options override configuration settings.
+
+Server configuration:
+    APP_PORT         HTTP port (default: 8080)
+    APP_API_TOKEN    Required Bearer authentication token
 )";
 }
 
@@ -251,6 +258,21 @@ int main(int argc, char* argv[]) {
             }
 
             print_assessment();
+
+            return 0;
+        }
+
+        if (command == "serve") {
+            if (argc == 3 && std::string_view(argv[2]) == "--help") {
+                print_help();
+                return 0;
+            }
+
+            if (argc != 2) {
+                throw std::invalid_argument("Unexpected arguments for serve");
+            }
+
+            passgen::http::serve();
 
             return 0;
         }

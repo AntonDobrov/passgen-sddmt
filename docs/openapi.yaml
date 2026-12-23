@@ -1,0 +1,396 @@
+openapi: 3.1.1
+info:
+  title: Passgen API
+  version: 1.0.0
+  description: |
+    Password generation and strength assessment.
+    API version is independent of the application version.
+
+    The server uses APP_PORT (1–65535, default: 8080) and APP_API_TOKEN
+    (required; 1–256 characters matching [A-Za-z0-9._~-]).
+    The URL below is for local development; use HTTPS in production.
+
+    Requests use UTF-8 JSON. Body size is limited to 4096 bytes.
+    Duplicate object members and unknown fields are rejected.
+    Query parameters are not supported. Service endpoints accept no body.
+    POST requires application/json (optionally charset=utf-8).
+    Request compression is not supported.
+    Response formats are fixed; Accept negotiation is not implemented.
+
+    Unknown paths return 404 (NOT_FOUND). Unsupported methods return
+    405 (METHOD_NOT_ALLOWED) with the Allow header. Paths are case-sensitive
+    and trailing slashes are not aliases. HEAD responses contain no body.
+    All application responses use Cache-Control: no-store.
+    Application errors use RFC 9457; HTTP parser errors may differ.
+    Validation order: path, method, authentication, query/readiness,
+    media type and size, JSON object and fields, field values.
+    Passwords and tokens are never included in logs or error details.
+
+servers:
+  - url: http://localhost:8080
+    description: Local development
+
+security:
+  - BearerAuth: []
+
+paths:
+  /api/v1/generate:
+    post:
+      operationId: generatePassword
+      summary: Generate a password
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateRequest' }
+            example:
+              length: 16
+              classes: luds
+      responses:
+        '200':
+          description: Password generated
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/GenerateResponse' }
+              example:
+                password: 'Ae3!nV7_qK2+xP8s'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: INVALID_JSON, INVALID_REQUEST, INVALID_LENGTH or INVALID_CLASSES
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/NotReady' }
+
+  /api/v1/assess:
+    post:
+      operationId: assessPassword
+      summary: Assess password strength
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AssessRequest' }
+            example:
+              password: example123
+      responses:
+        '200':
+          description: Password assessment completed, including weak passwords
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/AssessResponse' }
+              example:
+                estimated_bits: 12.08
+                strength: Very weak
+        '400':
+          $ref: '#/components/responses/BadRequest'
+          description: INVALID_JSON, INVALID_REQUEST or INVALID_PASSWORD
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '415': { $ref: '#/components/responses/UnsupportedMediaType' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/NotReady' }
+
+  /health:
+    get:
+      operationId: getHealth
+      summary: Check service liveness
+      security: []
+      responses:
+        '200':
+          description: Service is alive
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ok
+                additionalProperties: false
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    head:
+      operationId: headHealth
+      summary: Check service liveness without a response body
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/HeadOK' }
+        '400': { $ref: '#/components/responses/HeadBadRequest' }
+        '413': { $ref: '#/components/responses/HeadTooLarge' }
+        '500': { $ref: '#/components/responses/HeadInternalError' }
+
+  /ready:
+    get:
+      operationId: getReadiness
+      summary: Check whether the service accepts requests
+      security: []
+      responses:
+        '200':
+          description: Service is ready
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status]
+                properties:
+                  status:
+                    const: ready
+                additionalProperties: false
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '500': { $ref: '#/components/responses/InternalError' }
+        '503': { $ref: '#/components/responses/NotReady' }
+    head:
+      operationId: headReadiness
+      summary: Check readiness without a response body
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/HeadOK' }
+        '400': { $ref: '#/components/responses/HeadBadRequest' }
+        '413': { $ref: '#/components/responses/HeadTooLarge' }
+        '500': { $ref: '#/components/responses/HeadInternalError' }
+        '503': { $ref: '#/components/responses/HeadNotReady' }
+
+  /version:
+    get:
+      operationId: getVersion
+      summary: Get the application version and instance hostname
+      security: []
+      responses:
+        '200':
+          description: Application version
+          headers:
+            Cache-Control: { $ref: '#/components/headers/NoStore' }
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/VersionResponse' }
+              example:
+                version: '0.3.0'
+                hostname: passgen-demo
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '413': { $ref: '#/components/responses/BodyTooLarge' }
+        '500': { $ref: '#/components/responses/InternalError' }
+    head:
+      operationId: headVersion
+      summary: Get version metadata without a response body
+      security: []
+      responses:
+        '200': { $ref: '#/components/responses/HeadOK' }
+        '400': { $ref: '#/components/responses/HeadBadRequest' }
+        '413': { $ref: '#/components/responses/HeadTooLarge' }
+        '500': { $ref: '#/components/responses/HeadInternalError' }
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      description: >
+        Static token configured via APP_API_TOKEN (not OAuth or JWT).
+        A single Authorization header is required; missing, invalid or
+        duplicate credentials return 401.
+
+  headers:
+    NoStore:
+      required: true
+      schema:
+        type: string
+        const: no-store
+
+  schemas:
+    GenerateRequest:
+      type: object
+      required: [length, classes]
+      additionalProperties: false
+      properties:
+        length:
+          type: integer
+          minimum: 1
+          maximum: 1024
+          description: Use an integer JSON literal (no decimal or exponent).
+        classes:
+          type: string
+          minLength: 1
+          maxLength: 4
+          not:
+            pattern: '[^luds]|([luds]).*\1'
+          description: >
+            Distinct class codes in any order: l (lowercase), u (uppercase),
+            d (digits), s (special characters !@#$%^&*()-_=+).
+
+    GenerateResponse:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          not:
+            pattern: '[^a-zA-Z0-9!@#$%^&*()_=+\-]'
+          description: >
+            Requested length; characters belong to the requested classes.
+            Each enabled class need not occur.
+
+    AssessRequest:
+      type: object
+      required: [password]
+      additionalProperties: false
+      properties:
+        password:
+          type: string
+          minLength: 1
+          maxLength: 100
+          not:
+            pattern: '[^ -~]'
+          description: Printable ASCII (0x20–0x7E), including spaces.
+
+    AssessResponse:
+      type: object
+      required: [estimated_bits, strength]
+      additionalProperties: false
+      properties:
+        estimated_bits:
+          type: number
+          minimum: 0
+          description: Finite heuristic estimate in bits.
+        strength:
+          type: string
+          enum: [Very weak, Weak, Moderate, Strong, Very strong]
+          description: >
+            Categories correspond to the ranges [0,20), [20,40), [40,60),
+            [60,80) and [80,+inf), respectively.
+
+    VersionResponse:
+      type: object
+      required: [version, hostname]
+      additionalProperties: false
+      properties:
+        version:
+          type: string
+          description: Application version from VERSION, without the v prefix.
+        hostname:
+          type: string
+          minLength: 1
+
+    Problem:
+      type: object
+      required: [type, title, status, detail, code]
+      properties:
+        type:
+          type: string
+          const: about:blank
+        title:
+          type: string
+          description: HTTP status name.
+        status:
+          type: integer
+          minimum: 400
+          maximum: 599
+          description: Same value as the HTTP status code.
+        detail:
+          type: string
+          minLength: 1
+          description: Human-readable explanation; not a stable identifier.
+        code:
+          type: string
+          enum:
+            - INVALID_JSON
+            - INVALID_REQUEST
+            - INVALID_LENGTH
+            - INVALID_CLASSES
+            - INVALID_PASSWORD
+            - INVALID_TOKEN
+            - NOT_FOUND
+            - METHOD_NOT_ALLOWED
+            - BODY_TOO_LARGE
+            - UNSUPPORTED_MEDIA_TYPE
+            - INTERNAL_ERROR
+            - NOT_READY
+
+  responses:
+    BadRequest:
+      description: Invalid JSON or request parameters (400)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    Unauthorized:
+      description: INVALID_TOKEN (401)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+        WWW-Authenticate:
+          required: true
+          schema:
+            type: string
+            const: 'Bearer realm="passgen"'
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    BodyTooLarge:
+      description: BODY_TOO_LARGE (413)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    UnsupportedMediaType:
+      description: UNSUPPORTED_MEDIA_TYPE (415)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    InternalError:
+      description: INTERNAL_ERROR (500)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    NotReady:
+      description: NOT_READY (503)
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+      content:
+        application/problem+json:
+          schema: { $ref: '#/components/schemas/Problem' }
+
+    HeadOK:
+      description: OK
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+    HeadBadRequest:
+      description: Bad Request
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+    HeadTooLarge:
+      description: Content Too Large
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+    HeadInternalError:
+      description: Internal Server Error
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }
+    HeadNotReady:
+      description: Service Unavailable
+      headers:
+        Cache-Control: { $ref: '#/components/headers/NoStore' }

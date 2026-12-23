@@ -81,6 +81,15 @@ endif()
 find_package(PkgConfig REQUIRED)
 pkg_check_modules(SODIUM REQUIRED IMPORTED_TARGET libsodium)
 
+pkg_check_modules(
+    MICROHTTPD REQUIRED IMPORTED_TARGET libmicrohttpd
+)
+
+find_package(nlohmann_json 3.11 REQUIRED)
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
 find_path(ZXCVBN_INCLUDE_DIR NAMES zxcvbn.h REQUIRED)
 find_library(ZXCVBN_LIBRARY NAMES zxcvbn REQUIRED)
 
@@ -93,8 +102,18 @@ target_link_libraries(passgen_core PRIVATE PkgConfig::SODIUM)
 target_include_directories(passgen_core PRIVATE "${ZXCVBN_INCLUDE_DIR}")
 target_link_libraries(passgen_core PRIVATE "${ZXCVBN_LIBRARY}")
 
-add_executable(passgen src/main.cpp src/config.cpp)
-target_link_libraries(passgen PRIVATE passgen_core)
+add_executable(
+    passgen
+    src/main.cpp
+    src/config.cpp
+    src/http_server.cpp
+)
+target_link_libraries(passgen PRIVATE
+    passgen_core
+    PkgConfig::SODIUM
+    PkgConfig::MICROHTTPD
+    nlohmann_json::nlohmann_json
+    Threads::Threads)
 target_compile_definitions(passgen PRIVATE APP_VERSION="${PROJECT_VERSION}")
 
 include(CTest)
@@ -124,6 +143,7 @@ if(BUILD_TESTING)
             COMMAND test_generator ${scenario}
         )
     endforeach()
+
     #CLI tests
     find_program(BASH_EXECUTABLE NAMES bash REQUIRED)
 
@@ -155,6 +175,29 @@ if(BUILD_TESTING)
         )
     endforeach()
 
+    add_test(
+        NAME cli_version
+        COMMAND passgen --version
+    )
+
+    set_tests_properties(cli_version PROPERTIES
+        PASS_REGULAR_EXPRESSION "Passgen ${PROJECT_VERSION}"
+    )
+
+    add_test(
+        NAME cli_help
+        COMMAND passgen --help
+    )
+
+    set_tests_properties(cli_help PROPERTIES
+        PASS_REGULAR_EXPRESSION "Usage:"
+    )
+
+    set_tests_properties(cli_version cli_help PROPERTIES
+        FAIL_REGULAR_EXPRESSION
+            "AddressSanitizer;LeakSanitizer;UndefinedBehaviorSanitizer;runtime error:"
+    )
+
     #Assessment tests
     add_executable(
         passgen_assessment_tests
@@ -184,28 +227,35 @@ if(BUILD_TESTING)
         )
     endforeach()
 
+# HTTP integration tests
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+foreach(suite IN ITEMS
+    routes
+    auth
+    http_format
+    generate
+    assess
+    configuration
+    lifecycle
+)
     add_test(
-        NAME cli_version
-        COMMAND passgen --version
+        NAME "http.${suite}"
+        COMMAND
+            "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_http.py"
+            "$<TARGET_FILE:passgen>"
+            "${PROJECT_VERSION}"
+            "${suite}"
     )
 
-    set_tests_properties(cli_version PROPERTIES
-        PASS_REGULAR_EXPRESSION "Passgen ${PROJECT_VERSION}"
+    set_tests_properties(
+        "http.${suite}"
+        PROPERTIES
+            TIMEOUT 90
+            RESOURCE_LOCK passgen_http
     )
-
-    add_test(
-        NAME cli_help
-        COMMAND passgen --help
-    )
-
-    set_tests_properties(cli_help PROPERTIES
-        PASS_REGULAR_EXPRESSION "Usage:"
-    )
-
-    set_tests_properties(cli_version cli_help PROPERTIES
-        FAIL_REGULAR_EXPRESSION
-            "AddressSanitizer;LeakSanitizer;UndefinedBehaviorSanitizer;runtime error:"
-    )
+endforeach()
 endif()
 
 # Installation
@@ -237,6 +287,7 @@ execute_process(
 
 install(FILES
     packaging/copyright
+    docs/openapi.yaml
     "${CMAKE_CURRENT_BINARY_DIR}/changelog.gz"
     DESTINATION share/doc/passgen
 )
