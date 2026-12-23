@@ -9,3 +9,4 @@ gcovr
 libzxcvbn-dev
 binutils
 gzip
+python3

@@ -124,6 +124,7 @@ if(BUILD_TESTING)
             COMMAND test_generator ${scenario}
         )
     endforeach()
+
     #CLI tests
     find_program(BASH_EXECUTABLE NAMES bash REQUIRED)
 
@@ -155,6 +156,29 @@ if(BUILD_TESTING)
         )
     endforeach()
 
+    add_test(
+        NAME cli_version
+        COMMAND passgen --version
+    )
+
+    set_tests_properties(cli_version PROPERTIES
+        PASS_REGULAR_EXPRESSION "Passgen ${PROJECT_VERSION}"
+    )
+
+    add_test(
+        NAME cli_help
+        COMMAND passgen --help
+    )
+
+    set_tests_properties(cli_help PROPERTIES
+        PASS_REGULAR_EXPRESSION "Usage:"
+    )
+
+    set_tests_properties(cli_version cli_help PROPERTIES
+        FAIL_REGULAR_EXPRESSION
+            "AddressSanitizer;LeakSanitizer;UndefinedBehaviorSanitizer;runtime error:"
+    )
+
     #Assessment tests
     add_executable(
         passgen_assessment_tests
@@ -184,28 +208,35 @@ if(BUILD_TESTING)
         )
     endforeach()
 
+# HTTP integration tests
+find_package(Python3 REQUIRED COMPONENTS Interpreter)
+
+foreach(suite IN ITEMS
+    routes
+    auth
+    http_format
+    generate
+    assess
+    configuration
+    lifecycle
+)
     add_test(
-        NAME cli_version
-        COMMAND passgen --version
+        NAME "http.${suite}"
+        COMMAND
+            "${Python3_EXECUTABLE}"
+            "${CMAKE_CURRENT_SOURCE_DIR}/tests/test_http.py"
+            "$<TARGET_FILE:passgen>"
+            "${PROJECT_VERSION}"
+            "${suite}"
     )
 
-    set_tests_properties(cli_version PROPERTIES
-        PASS_REGULAR_EXPRESSION "Passgen ${PROJECT_VERSION}"
+    set_tests_properties(
+        "http.${suite}"
+        PROPERTIES
+            TIMEOUT 90
+            RESOURCE_LOCK passgen_http
     )
-
-    add_test(
-        NAME cli_help
-        COMMAND passgen --help
-    )
-
-    set_tests_properties(cli_help PROPERTIES
-        PASS_REGULAR_EXPRESSION "Usage:"
-    )
-
-    set_tests_properties(cli_version cli_help PROPERTIES
-        FAIL_REGULAR_EXPRESSION
-            "AddressSanitizer;LeakSanitizer;UndefinedBehaviorSanitizer;runtime error:"
-    )
+endforeach()
 endif()
 
 # Installation
