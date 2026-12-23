@@ -1,0 +1,103 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - "**"
+    tags:
+      - "v*"
+
+  pull_request:
+    branches:
+      - main
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          xargs -a build-deps.txt sudo apt-get install -y
+
+      - name: Build and analyze
+        run: make check
+
+  test:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          xargs -a build-deps.txt sudo apt-get install -y
+
+      - name: Run tests and verify coverage
+        run: |
+          make quality
+          test -s build/quality/junit.xml
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-report
+          path: |
+            build/quality/junit.xml
+            build/quality/coverage*
+            build/quality/Testing/Temporary/LastTest.log
+          if-no-files-found: warn
+          retention-days: 30
+
+  package:
+    needs: test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          xargs -a build-deps.txt sudo apt-get install -y
+
+      - name: Build Debian package
+        run: make deb
+
+      - name: Validate Debian package
+        run: make lint-deb
+
+      - name: Upload Debian package
+        uses: actions/upload-artifact@v7
+        with:
+          name: deb
+          path: dist/*.deb
+          if-no-files-found: error
+          retention-days: 30

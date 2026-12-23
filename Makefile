@@ -41,7 +41,7 @@ format-check:
 	clang-format --dry-run --Werror $(SOURCES)
 
 clean:
-	cmake -E rm -rf build/debug build/release $(QUALITY_DIR)
+	cmake -E rm -rf build/debug build/release $(QUALITY_DIR) $(STRICT_DIR)
 
 help:
 	@printf '%s\n' \
@@ -56,6 +56,8 @@ help:
 		'make quality       - Run tests and verify code coverage' \
 		'make deb           - Build the Debian package' \
 		'make lint-deb      - Check the Debian package' \
+		'make strict        - Build release with warnings treated as errors' \
+		'make check         - Run strict build and static code analysis' \
 	    'make clean         - Remove debug and release build directories' \
 	    'make help          - Show available commands'
 
@@ -65,7 +67,7 @@ deb:
 	./build_deb.sh
 
 lint-deb:
-	lintian dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb
+	lintian --fail-on error dist/passgen_$$(cat VERSION)_$$(dpkg --print-architecture).deb
 
 QUALITY_DIR := build/quality
 
@@ -95,3 +97,23 @@ quality: quality-test
 		--html-details $(QUALITY_DIR)/coverage.html \
 		--print-summary \
 		$(QUALITY_DIR)
+
+STRICT_DIR := build/strict
+
+.PHONY: strict check
+
+strict:
+	cmake -S . -B $(STRICT_DIR) \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DBUILD_TESTING=OFF \
+		-DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
+		-DPASSGEN_WARNINGS_AS_ERRORS=ON \
+		-DPASSGEN_ENABLE_SANITIZERS=OFF \
+		-DPASSGEN_ENABLE_COVERAGE=OFF
+	cmake --build $(STRICT_DIR) --parallel
+
+check: strict
+	cppcheck \
+		--project=$(STRICT_DIR)/compile_commands.json \
+		--enable=warning,style,performance \
+		--error-exitcode=1

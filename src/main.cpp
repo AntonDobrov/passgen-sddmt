@@ -87,7 +87,7 @@ Configuration:
 )";
 }
 
-passgen::PasswordPolicy parse_generate_options(int argc, char* argv[]) {
+passgen::PasswordPolicy parse_generate_options(int argc, const char* const argv[]) {
     auto policy = passgen::cli::load_generation_defaults();
 
     bool length_seen = false;

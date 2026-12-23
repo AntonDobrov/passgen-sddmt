@@ -80,9 +80,9 @@ std::string generate_password(const PasswordPolicy& policy) {
 
     std::string password(policy.length, '\0');
 
-    for (char& character : password) {
-        character = alphabet[randombytes_uniform(alphabet_size)];
-    }
+    std::generate(password.begin(), password.end(), [&alphabet, alphabet_size]() {
+        return alphabet[randombytes_uniform(alphabet_size)];
+    });
 
     return password;
 }
@@ -116,10 +116,9 @@ PasswordAssessment assess_password(std::string_view password) {
         throw std::invalid_argument("Password length must be between 1 and 100");
     }
 
-    for (unsigned char character : password) {
-        if (character < 0x20 || character > 0x7e) {
-            throw std::invalid_argument("Password must contain only printable ASCII characters");
-        }
+    if (std::any_of(password.begin(), password.end(),
+                    [](unsigned char character) { return character < 0x20 || character > 0x7e; })) {
+        throw std::invalid_argument("Password must contain only printable ASCII characters");
     }
 
     // zxcvbn requires a null-terminated string; string_view does not
