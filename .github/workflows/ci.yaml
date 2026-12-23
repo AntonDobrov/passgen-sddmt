@@ -101,3 +101,37 @@ jobs:
           path: dist/*.deb
           if-no-files-found: error
           retention-days: 30
+
+  release:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download Debian package
+        uses: actions/download-artifact@v8
+        with:
+          name: deb
+          path: dist
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          shopt -s nullglob
+          packages=(dist/*.deb)
+
+          if (( ${#packages[@]} != 1 )); then
+              echo "Error: Expected exactly one Debian package" >&2
+              exit 1
+          fi
+
+          gh release create "$GITHUB_REF_NAME" "${packages[0]}" \
+              --repo "$GITHUB_REPOSITORY" \
+              --verify-tag \
+              --title "Passgen $GITHUB_REF_NAME" \
+              --generate-notes
