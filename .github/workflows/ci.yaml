@@ -102,8 +102,91 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  release:
+  deploy:
     needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Download Debian package
+        uses: actions/download-artifact@v8
+        with:
+          name: deb
+          path: dist
+
+      - name: Prepare image names
+        env:
+          DOCKERHUB_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
+        run: |
+          VERSION=$(cat VERSION)
+          REVISION=$(git rev-parse --short=7 HEAD)
+
+          if [[ "$GITHUB_REF_NAME" != "v$VERSION" ]]; then
+              echo "Error: Git tag does not match VERSION" >&2
+              exit 1
+          fi
+
+          test -n "$DOCKERHUB_USERNAME"
+
+          IMAGE="$DOCKERHUB_USERNAME/passgen"
+
+          echo "IMAGE=$IMAGE" >> "$GITHUB_ENV"
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+          echo "REVISION=$REVISION" >> "$GITHUB_ENV"
+          echo "SOURCE_IMAGE=$IMAGE:$VERSION-sources-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" >> "$GITHUB_ENV"
+
+      - name: Build Docker image
+        run: |
+          shopt -s nullglob
+          packages=(dist/*.deb)
+
+          if (( ${#packages[@]} != 1 )); then
+              echo "Error: Expected exactly one Debian package" >&2
+              exit 1
+          fi
+
+          test "$(dpkg-deb -f "${packages[0]}" Version)" = "$VERSION"
+
+          docker build --pull \
+              --build-arg "DEB_FILE=${packages[0]}" \
+              --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" \
+              --label "org.opencontainers.image.version=$VERSION" \
+              --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" \
+              --label "io.github.antondobrov.passgen.sources=$SOURCE_IMAGE" \
+              -t "$IMAGE:$VERSION" \
+              -t "$IMAGE:$REVISION" \
+              .
+
+      - name: Run Docker smoke tests
+        run: |
+          bash tests/test_docker.sh "$IMAGE:$VERSION"
+
+      - name: Prepare corresponding sources
+        run: |
+          bash packaging/build_container_sources.sh \
+              "$IMAGE:$VERSION" \
+              "$SOURCE_IMAGE"
+
+      - name: Login to Docker Hub
+        uses: docker/login-action@v4
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Publish Docker images
+        run: |
+          docker push "$SOURCE_IMAGE"
+          docker push "$IMAGE:$VERSION"
+          docker push "$IMAGE:$REVISION"
+
+  release:
+    needs: [package, deploy]
     if: github.event_name == 'push' && github.ref_type == 'tag' && startsWith(github.ref_name, 'v')
     runs-on: ubuntu-24.04
     timeout-minutes: 10
