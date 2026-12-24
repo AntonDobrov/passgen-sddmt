@@ -129,6 +129,28 @@ HTTP без TLS и демонстрационный токен предназн�
 Спецификация: [docs/openapi.yaml](docs/openapi.yaml).
 После установки: `/usr/share/doc/passgen/openapi.yaml`.
 
+## Docker
+
+Сборка образа из готового DEB-пакета:
+
+```bash
+make deb
+make docker-build
+```
+
+Запуск:
+
+```bash
+docker run --rm \
+    -p 127.0.0.1:8080:8080 \
+    -e APP_API_TOKEN=local-demo-token \
+    passgen:$(cat VERSION)
+```
+
+Образ основан на Ubuntu 24.04. Приложение выполняется от непривилегированного пользователя с UID 10001.
+
+Проверка работоспособности осуществляется через `/health`.
+
 ## CI/CD
 
 GitHub Actions выполняет строгую сборку, тестирование и сборку DEB-пакета.

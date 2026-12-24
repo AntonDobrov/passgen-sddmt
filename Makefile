@@ -59,6 +59,7 @@ help:
 		'make strict        - Build release with warnings treated as errors' \
 		'make check         - Run strict build and static code analysis' \
 	    'make clean         - Remove debug and release build directories' \
+		'make docker-build   - Build the Docker image from an existing Debian package' \
 	    'make help          - Show available commands'
 
 .PHONY: deb lint-deb
@@ -117,3 +118,15 @@ check: strict
 		--project=$(STRICT_DIR)/compile_commands.json \
 		--enable=warning,style,performance \
 		--error-exitcode=1
+
+DOCKER_IMAGE ?= passgen
+DOCKER_ARCH ?= $(shell dpkg --print-architecture)
+
+.PHONY: docker-build
+
+docker-build:
+	docker build \
+		--build-arg DEB_FILE=dist/passgen_$$(cat VERSION)_$(DOCKER_ARCH).deb \
+		-t $(DOCKER_IMAGE):$$(cat VERSION) \
+		-t $(DOCKER_IMAGE):$$(git rev-parse --short=7 HEAD) \
+		.
