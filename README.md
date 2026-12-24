@@ -34,6 +34,8 @@ xargs -a build-deps.txt sudo apt install -y
 | `make quality`  | ASan, UBSan, отчёт JUnit и контроль покрытия ядра |
 | `make deb`      | Сборка DEB-пакета                                 |
 | `make lint-deb` | Проверка DEB-пакета                               |
+| `make docker-build` | Сборка Docker-образа из готового DEB-пакета |
+| `make docker-test`  | Выполнение контейнерных smoke-тестов |
 
 Исполняемый файл находится в `build/debug/passgen` или `build/release/passgen`.
 Минимальное покрытие строк ядра - 70 %.
@@ -148,6 +150,22 @@ docker run --rm \
 ```
 
 Образ основан на Ubuntu 24.04. Приложение выполняется от непривилегированного пользователя с UID 10001.
+Размер локально собранного образа: 34 MB.
+
+Готовые образы публикуются в [Docker Hub](https://hub.docker.com/r/antondobrov/passgen).
+
+```bash
+docker pull antondobrov/passgen:0.3.0
+```
+
+Соответствующие исходные материалы сторонних компонентов публикуются в отдельном образе. Его имя хранится в метаданных
+исполняемого образа:
+
+```bash
+docker image inspect \
+    --format '{{index .Config.Labels "io.github.antondobrov.passgen.sources"}}' \
+    antondobrov/passgen:0.3.0
+```
 
 Проверка работоспособности осуществляется через `/health`.
 
@@ -174,7 +192,7 @@ GitHub Actions выполняет строгую сборку, тестиров�
 | --- | --- | --- | --- |
 | ПР № 1 | CLI и DEB-пакет | `v0.1.0` | Завершена |
 | ПР № 2 | Тестирование, CI/CD | `v0.2.0` | Завершена |
-| ПР № 3 | HTTP-сервис и Docker | `v0.3.0` | В процессе |
+| ПР № 3 | HTTP-сервис и Docker | `v0.3.0` | Завершена |
 | ПР № 4 | Kubernetes и сопровождение | `v1.0.0` | Запланирована |
 
 ## Лицензия

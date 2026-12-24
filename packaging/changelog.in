@@ -1,5 +1,17 @@
 passgen (@PROJECT_VERSION@) unstable; urgency=medium
+  * Add versioned HTTP API for password generation and assessment.
+  * Add token-based authentication and environment configuration.
+  * Add health, readiness and version endpoints.
+  * Add HTTP integration tests and OpenAPI specification.
+  * Add Docker image packaging from Debian packages.
+  * Add Docker container smoke tests.
+  * Add automated Docker Hub deployment.
+  * Provide corresponding container source materials.
+  * Update documentation and third-party license notices.
 
+ -- Anton Dobrov <adobrovsp@mail.ru>  Thu, 24 Dec 2026 03:16:47 +0000
+
+passgen (0.2.0) unstable; urgency=medium
   * Extend automated unit and integration testing.
   * Add AddressSanitizer and UndefinedBehaviorSanitizer.
   * Add automated code coverage verification.
