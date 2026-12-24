@@ -59,7 +59,8 @@ help:
 		'make strict        - Build release with warnings treated as errors' \
 		'make check         - Run strict build and static code analysis' \
 	    'make clean         - Remove debug and release build directories' \
-		'make docker-build   - Build the Docker image from an existing Debian package' \
+		'make docker-build  - Build the Docker image from an existing Debian package' \
+		'make docker-test   - Run smoke tests against an existing Docker image' \
 	    'make help          - Show available commands'
 
 .PHONY: deb lint-deb
@@ -130,3 +131,8 @@ docker-build:
 		-t $(DOCKER_IMAGE):$$(cat VERSION) \
 		-t $(DOCKER_IMAGE):$$(git rev-parse --short=7 HEAD) \
 		.
+
+.PHONY: docker-test
+
+docker-test:
+	bash tests/test_docker.sh "$(DOCKER_IMAGE):$$(cat VERSION)"
