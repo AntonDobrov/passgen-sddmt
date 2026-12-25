@@ -1,0 +1,9 @@
+apiVersion: v1
+kind: ConfigMap
+
+metadata:
+  name: passgen-config
+  namespace: passgen
+
+data:
+  APP_PORT: "8080"
