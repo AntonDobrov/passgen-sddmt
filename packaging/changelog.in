@@ -1,4 +1,12 @@
 passgen (@PROJECT_VERSION@) unstable; urgency=medium
+
+  * Prepare the stable application release.
+  * Add Kubernetes deployment support.
+  * Configure graceful container termination.
+
+ -- Anton Dobrov <adobrovsp@mail.ru>  Sat, 26 Dec 2026 22:16:04 +0000
+
+passgen (0.3.0) unstable; urgency=medium
   * Add versioned HTTP API for password generation and assessment.
   * Add token-based authentication and environment configuration.
   * Add health, readiness and version endpoints.
