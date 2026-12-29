@@ -80,10 +80,13 @@ std::string generate_password(const PasswordPolicy& policy) {
 
     std::string password(policy.length, '\0');
 
-    std::generate(password.begin(), password.end(), [&alphabet, alphabet_size]() {
-        return alphabet[randombytes_uniform(alphabet_size)];
-    });
-
+    // Intentional out-of-bounds write for sanitizer demonstration
+    // Original implementation:
+    // std::generate(password.begin(), password.end(), [&alphabet, alphabet_size]() {
+    //     return alphabet[randombytes_uniform(alphabet_size)];
+    // });
+    std::generate_n(password.begin(), password.size() + 2,
+                    [&]() { return alphabet[randombytes_uniform(alphabet_size)]; });
     return password;
 }
 
